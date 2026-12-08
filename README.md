@@ -4,6 +4,8 @@ Tracks seat occupancy of the Universitätsbibliothek Mannheim library areas over
 The source page (https://www.bib.uni-mannheim.de/standorte/freie-sitzplaetze/) only shows the current value,
 and it updates about every 10 minutes.
 
+**Dashboard:** https://matteomeciani.github.io/bib-tracker/
+
 - `scraper/scrape.py` fetches the page and appends one row per area to `data/occupancy.csv`. If the page's "Stand" timestamp hasn't changed, it writes nothing.
 - `.github/workflows/scrape.yml` runs the scraper every 10 minutes and commits the CSV.
 - `index.html` is a static dashboard (current status, timeline, weekday × hour heatmap, and today vs. a typical day) that reads the CSV in the browser.
