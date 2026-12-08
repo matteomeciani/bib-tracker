@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uni Mannheim library occupancy</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --border: rgba(11,11,11,0.10);
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --good: #0aac23;
+  --warning: #fbb315;
+  --critical: #dc3c3d;
+  --empty: #f2f2f2;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #303030;
+    --axis: #474747;
+    --border: rgba(255,255,255,0.10);
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --empty: #222222;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  background: var(--page);
+  color: var(--text-primary);
+}
+main { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; }
+h2 { font-size: 16px; font-weight: 600; margin: 0 0 2px; }
+.sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 16px; }
+.sub a { color: inherit; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.card, .panel {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+}
+.card .label { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+.card .key { width: 12px; height: 2px; border-radius: 1px; flex: none; }
+.card .value { font-size: 32px; font-weight: 600; }
+.card .detail { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; margin-top: 10px; }
+.status .dot { width: 10px; height: 10px; border-radius: 50%; }
+.meter { height: 6px; border-radius: 3px; background: var(--empty); margin-top: 10px; overflow: hidden; }
+.meter > div { height: 100%; border-radius: 3px; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; background: var(--surface-1); }
+.seg button {
+  font: inherit; font-size: 13px; padding: 6px 12px; border: 0; background: none;
+  color: var(--text-secondary); cursor: pointer;
+}
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { color: var(--text-primary); font-weight: 600; background: var(--empty); }
+select {
+  font: inherit; font-size: 13px; padding: 6px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+}
+.panel { margin-bottom: 16px; }
+.chart-box { position: relative; height: 320px; margin-top: 12px; }
+.grid2 { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 900px) { .grid2 { grid-template-columns: 3fr 2fr; } }
+.heat { width: 100%; border-collapse: separate; border-spacing: 2px; margin-top: 12px; table-layout: fixed; }
+.heat th { font-size: 11px; font-weight: 400; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.heat th[scope="row"] { text-align: left; width: 36px; }
+.heat td { height: 26px; border-radius: 3px; background: var(--empty); outline-offset: -2px; }
+.heat td[data-v]:hover, .heat td[data-v]:focus { outline: 2px solid var(--text-primary); }
+.scale { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-secondary); margin-top: 8px; }
+.scale .bar { height: 8px; width: 160px; border-radius: 4px; }
+#tip {
+  position: fixed; pointer-events: none; z-index: 10; display: none;
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 6px;
+  padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+#tip strong { font-size: 14px; display: block; }
+#tip span { color: var(--text-secondary); }
+details { margin-top: 12px; font-size: 13px; }
+details summary { cursor: pointer; color: var(--text-secondary); }
+.datatable { border-collapse: collapse; margin-top: 8px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.datatable th, .datatable td { padding: 2px 6px; text-align: right; border-bottom: 1px solid var(--grid); }
+.datatable th:first-child { text-align: left; }
+.empty-msg { color: var(--text-secondary); font-size: 13px; padding: 24px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Uni Mannheim library occupancy</h1>
+  <p class="sub" id="stand">Loading…</p>
+
+  <section class="cards" id="cards" aria-label="Current occupancy"></section>
+
+  <div class="filters">
+    <div class="seg" id="range" role="group" aria-label="Time range">
+      <button data-range="1">24 h</button>
+      <button data-range="7" aria-pressed="true">7 days</button>
+      <button data-range="30">30 days</button>
+      <button data-range="0">All</button>
+    </div>
+    <select id="area" aria-label="Area"></select>
+  </div>
+
+  <section class="panel">
+    <h2>Occupancy over time</h2>
+    <p class="sub" style="margin:0">Share of seats occupied, %</p>
+    <div class="chart-box"><canvas id="timeline"></canvas></div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel">
+      <h2>Weekly pattern</h2>
+      <p class="sub" style="margin:0" id="heat-sub">Mean occupancy by weekday and hour</p>
+      <div id="heat"></div>
+      <div class="scale"><span>0%</span><div class="bar" id="scalebar"></div><span>100%</span></div>
+      <details><summary>Table view</summary><div id="heat-table"></div></details>
+    </section>
+    <section class="panel">
+      <h2>Typical day</h2>
+      <p class="sub" style="margin:0" id="day-sub"></p>
+      <div class="chart-box"><canvas id="typical"></canvas></div>
+    </section>
+  </div>
+</main>
+<div id="tip"></div>
+
+<script>
+const CSV_URL = "data/occupancy.csv";
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const DAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const SEQ = ["#cce3fd", "#b6d5f8", "#9dc8f7", "#84b9f3", "#6aabf1", "#519ced", "#338ced", "#257de0", "#2370cd", "#1b64be", "#1757ac", "#0f4a96", "#0e3d7e"];
+const STATUS = {
+  gruen: { label: "Low occupancy", color: "--good" },
+  gelb: { label: "Moderate occupancy", color: "--warning" },
+  rot: { label: "High occupancy", color: "--critical" },
+};
+const GAP_MS = 40 * 60 * 1000;
+const BUCKET_MIN = 30;
+
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const berlinParts = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Berlin", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  year: "numeric", month: "2-digit", day: "2-digit",
+});
+const fmtTick = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function local(t) {
+  const p = Object.fromEntries(berlinParts.formatToParts(new Date(t)).map(x => [x.type, x.value]));
+  return {
+    dow: DAYS.indexOf(p.weekday),
+    hour: +p.hour,
+    min: +p.hour * 60 + +p.minute,
+    date: `${p.year}-${p.month}-${p.day}`,
+  };
+}
+
+function parseCSV(text) {
+  const split = l => [...l.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/g)].slice(0, -1).map(m => m[1].replace(/^"|"$/g, "").replace(/""/g, '"'));
+  const lines = text.trim().split(/\r?\n/);
+  const head = split(lines.shift());
+  return lines.map(l => {
+    const v = split(l);
+    const r = Object.fromEntries(head.map((h, i) => [h, v[i]]));
+    r.t = Date.parse(r.stand_local);
+    r.occupied_pct = +r.occupied_pct;
+    r.seats = +r.seats;
+    Object.assign(r, local(r.t));
+    return r;
+  });
+}
+
+let rows = [], areas = [], rangeDays = 7, areaSel = "__all", timeline, typical;
+
+function seriesColor(i) { return css(`--series-${(i % 5) + 1}`); }
+function seqColor(v) { return SEQ[Math.min(SEQ.length - 1, Math.floor(v / 100 * SEQ.length))]; }
+
+function inRange() {
+  if (!rangeDays) return rows;
+  const cutoff = rows[rows.length - 1].t - rangeDays * 864e5;
+  return rows.filter(r => r.t > cutoff);
+}
+
+// "All areas" = seat-weighted occupancy across areas sampled at the same Stand
+function aggregate(data) {
+  if (areaSel !== "__all") return data.filter(r => r.area_id === areaSel);
+  const byT = new Map();
+  for (const r of data) {
+    const a = byT.get(r.t) || { t: r.t, dow: r.dow, hour: r.hour, min: r.min, date: r.date, occ: 0, seats: 0 };
+    a.occ += r.occupied_pct * r.seats; a.seats += r.seats;
+    byT.set(r.t, a);
+  }
+  return [...byT.values()].map(a => ({ ...a, occupied_pct: a.occ / a.seats }));
+}
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "style") Object.assign(e.style, v);
+    else if (k in e) e[k] = v; else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+}
+
+function renderCards() {
+  const lastT = rows[rows.length - 1].t;
+  const latest = rows.filter(r => r.t === lastT);
+  const stand = document.getElementById("stand");
+  const ageMin = Math.round((Date.now() - lastT) / 60000);
+  stand.replaceChildren(
+    `Last update ${fmtTick.format(lastT)} (${ageMin} min ago) · ${rows.length / areas.length | 0} samples since ${fmtTick.format(rows[0].t)} · Source: `,
+    el("a", { href: "https://www.bib.uni-mannheim.de/standorte/freie-sitzplaetze/" }, "Universitätsbibliothek Mannheim"),
+    " · ",
+    el("a", { href: CSV_URL, download: "" }, "Download CSV"),
+  );
+  const box = document.getElementById("cards");
+  box.replaceChildren(...latest.map(r => {
+    const i = areas.findIndex(a => a.id === r.area_id);
+    const st = STATUS[r.status] || { label: r.status, color: "--axis" };
+    const free = Math.round(r.seats * (1 - r.occupied_pct / 100));
+    return el("article", { className: "card" },
+      el("div", { className: "label" }, el("span", { className: "key", style: { background: seriesColor(i) } }), r.area_name),
+      el("div", { className: "value" }, `${r.occupied_pct}%`),
+      el("div", { className: "detail" }, `≈ ${free} of ${r.seats} seats free`),
+      el("div", { className: "meter" }, el("div", { style: { width: `${r.occupied_pct}%`, background: css(st.color) } })),
+      el("div", { className: "status" }, el("span", { className: "dot", style: { background: css(st.color) } }), st.label),
+    );
+  }));
+}
+
+const crosshair = {
+  id: "crosshair",
+  afterDraw(chart) {
+    const a = chart.tooltip?.getActiveElements?.();
+    if (!a || !a.length) return;
+    const x = a[0].element.x, { top, bottom } = chart.chartArea, ctx = chart.ctx;
+    ctx.save(); ctx.strokeStyle = css("--axis"); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke(); ctx.restore();
+  },
+};
+
+function baseOptions() {
+  Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  Chart.defaults.color = css("--text-secondary");
+  return {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: "index", intersect: false },
+    elements: { line: { borderWidth: 2, borderCapStyle: "round", borderJoinStyle: "round" }, point: { radius: 0, hoverRadius: 5, hoverBorderWidth: 2, hoverBorderColor: css("--surface-1") } },
+    plugins: {
+      legend: { position: "top", align: "start", labels: { usePointStyle: true, pointStyle: "line", boxWidth: 16, color: css("--text-secondary") } },
+      tooltip: {
+        backgroundColor: css("--surface-1"), borderColor: css("--border"), borderWidth: 1,
+        titleColor: css("--text-secondary"), bodyColor: css("--text-primary"),
+        usePointStyle: true, boxWidth: 10, boxHeight: 2,
+        callbacks: { label: c => ` ${c.parsed.y == null ? "–" : Math.round(c.parsed.y) + "%"}  ${c.dataset.label}` },
+      },
+    },
+    scales: {
+      y: { min: 0, max: 100, grid: { color: css("--grid") }, border: { display: false }, ticks: { stepSize: 25, callback: v => v + "%" } },
+    },
+  };
+}
+
+function withGaps(points) {
+  const out = [];
+  for (let i = 0; i < points.length; i++) {
+    if (i && points[i].x - points[i - 1].x > GAP_MS) out.push({ x: points[i - 1].x + 1, y: null });
+    out.push(points[i]);
+  }
+  return out;
+}
+
+const fmtDay = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", weekday: "short", day: "numeric", month: "short" });
+const fmtHour = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Berlin", hour: "2-digit", minute: "2-digit" });
+
+// ticks at Berlin midnights (or every 3 h), thinned to at most 8
+function niceTicks(min, max, hourly) {
+  const out = [];
+  for (let t = Math.ceil(min / 36e5) * 36e5; t <= max; t += 36e5) {
+    const l = local(t);
+    if (l.min % 60 === 0 && (hourly ? l.hour % 3 === 0 : l.hour === 0)) out.push(t);
+  }
+  const stride = Math.ceil(out.length / 8);
+  return out.filter((_, i) => i % stride === 0).map(value => ({ value }));
+}
+
+function renderTimeline(data) {
+  const shown = areaSel === "__all" ? areas : areas.filter(a => a.id === areaSel);
+  const datasets = shown.map(a => {
+    const i = areas.indexOf(a);
+    const pts = data.filter(r => r.area_id === a.id).map(r => ({ x: r.t, y: r.occupied_pct }));
+    return { label: a.name, data: withGaps(pts), borderColor: seriesColor(i), backgroundColor: seriesColor(i), pointBackgroundColor: seriesColor(i), spanGaps: false };
+  });
+  const opts = baseOptions();
+  opts.parsing = false;
+  opts.plugins.decimation = { enabled: true, algorithm: "lttb", samples: 600 };
+  opts.plugins.legend.display = datasets.length > 1;
+  opts.plugins.tooltip.callbacks.title = items => items.length ? fmtTick.format(items[0].parsed.x) : "";
+  const hourly = rangeDays === 1;
+  opts.scales.x = {
+    type: "linear", min: data[0]?.t, max: data[data.length - 1]?.t,
+    grid: { display: false }, border: { color: css("--axis") },
+    ticks: { maxRotation: 0, autoSkip: false, callback: v => (hourly ? fmtHour : fmtDay).format(v) },
+    afterBuildTicks: axis => { axis.ticks = niceTicks(axis.min, axis.max, hourly); },
+  };
+  timeline?.destroy();
+  timeline = new Chart(document.getElementById("timeline"), { type: "line", data: { datasets }, options: opts, plugins: [crosshair] });
+}
+
+function showTip(e, strong, sub) {
+  const tip = document.getElementById("tip");
+  tip.replaceChildren(el("strong", {}, strong), el("span", {}, sub));
+  tip.style.display = "block";
+  const r = e.target.getBoundingClientRect();
+  tip.style.left = Math.min(window.innerWidth - tip.offsetWidth - 8, r.left + r.width / 2 - tip.offsetWidth / 2) + "px";
+  tip.style.top = (r.top - tip.offsetHeight - 6) + "px";
+}
+function hideTip() { document.getElementById("tip").style.display = "none"; }
+
+function renderHeatmap(series) {
+  const sum = Array.from({ length: 7 }, () => Array(24).fill(0));
+  const n = Array.from({ length: 7 }, () => Array(24).fill(0));
+  for (const r of series) { sum[r.dow][r.hour] += r.occupied_pct; n[r.dow][r.hour]++; }
+  const hours = [...new Set(series.map(r => r.hour))].sort((a, b) => a - b);
+  const lo = hours.length ? hours[0] : 8, hi = hours.length ? hours[hours.length - 1] : 22;
+  const cols = []; for (let h = lo; h <= hi; h++) cols.push(h);
+
+  const head = el("tr", {}, el("th"), ...cols.map(h => el("th", {}, h % 3 === 0 ? String(h) : "")));
+  const body = DAYS.map((d, di) => el("tr", {}, el("th", { scope: "row" }, d), ...cols.map(h => {
+    if (!n[di][h]) return el("td", { title: `${DAYS_LONG[di]} ${h}:00, no data` });
+    const v = sum[di][h] / n[di][h];
+    const td = el("td", { tabIndex: 0, style: { background: seqColor(v) } });
+    td.dataset.v = v;
+    const label = `${Math.round(v)}%`, sub = `${DAYS_LONG[di]} ${h}:00–${h + 1}:00 · ${n[di][h]} samples`;
+    td.setAttribute("aria-label", `${sub}: ${label}`);
+    td.addEventListener("pointerenter", e => showTip(e, label, sub));
+    td.addEventListener("focus", e => showTip(e, label, sub));
+    td.addEventListener("pointerleave", hideTip);
+    td.addEventListener("blur", hideTip);
+    return td;
+  })));
+  document.getElementById("heat").replaceChildren(el("table", { className: "heat" }, el("thead", {}, head), el("tbody", {}, ...body)));
+  document.getElementById("scalebar").style.background = `linear-gradient(to right, ${SEQ.join(",")})`;
+
+  const tHead = el("tr", {}, el("th", {}, "Hour"), ...DAYS.map(d => el("th", {}, d)));
+  const tBody = cols.map(h => el("tr", {}, el("th", {}, `${h}:00`), ...DAYS.map((_, di) => el("td", {}, n[di][h] ? `${Math.round(sum[di][h] / n[di][h])}%` : "–"))));
+  document.getElementById("heat-table").replaceChildren(el("table", { className: "datatable" }, el("thead", {}, tHead), el("tbody", {}, ...tBody)));
+}
+
+function renderTypical(series) {
+  const lastT = rows[rows.length - 1].t;
+  const today = local(lastT);
+  const slots = 24 * 60 / BUCKET_MIN;
+  const hist = Array.from({ length: slots }, () => [0, 0]);
+  const now = Array.from({ length: slots }, () => [0, 0]);
+  for (const r of series) {
+    if (r.dow !== today.dow) continue;
+    const s = Math.floor(r.min / BUCKET_MIN);
+    const target = r.date === today.date ? now : hist;
+    target[s][0] += r.occupied_pct; target[s][1]++;
+  }
+  const used = [...hist.keys()].filter(s => hist[s][1] || now[s][1]);
+  const first = used.length ? used[0] : 16, last = used.length ? used[used.length - 1] : 44;
+  const idx = []; for (let s = first; s <= last; s++) idx.push(s);
+  const label = s => `${String(Math.floor(s * BUCKET_MIN / 60)).padStart(2, "0")}:${String(s * BUCKET_MIN % 60).padStart(2, "0")}`;
+  const avg = (a, s) => a[s][1] ? a[s][0] / a[s][1] : null;
+
+  const pastDays = new Set(series.filter(r => r.dow === today.dow && r.date !== today.date).map(r => r.date)).size;
+  document.getElementById("day-sub").textContent =
+    `Today vs. the average of ${pastDays} earlier ${DAYS_LONG[today.dow]}${pastDays === 1 ? "" : "s"}, 30-min buckets`;
+
+  const opts = baseOptions();
+  opts.scales.x = { grid: { display: false }, border: { color: css("--axis") }, ticks: { maxTicksLimit: 8, maxRotation: 0 } };
+  const muted = css("--text-secondary");
+  typical?.destroy();
+  typical = new Chart(document.getElementById("typical"), {
+    type: "line",
+    data: {
+      labels: idx.map(label),
+      datasets: [
+        { label: "Today", data: idx.map(s => avg(now, s)), borderColor: css("--series-1"), backgroundColor: css("--series-1"), pointBackgroundColor: css("--series-1"), spanGaps: false },
+        { label: `Average ${DAYS_LONG[today.dow]}`, data: idx.map(s => avg(hist, s)), borderColor: muted, backgroundColor: muted + "1a", pointBackgroundColor: muted, fill: "origin", spanGaps: true },
+      ],
+    },
+    options: opts,
+    plugins: [crosshair],
+  });
+}
+
+function render() {
+  const data = inRange();
+  const series = aggregate(data);
+  renderTimeline(data);
+  renderHeatmap(series);
+  renderTypical(aggregate(rows));
+  document.getElementById("heat-sub").textContent =
+    `Mean occupancy by weekday and hour, ${areaSel === "__all" ? "all areas (seat-weighted)" : areas.find(a => a.id === areaSel).name}`;
+}
+
+async function init() {
+  const res = await fetch(CSV_URL, { cache: "no-store" });
+  if (!res.ok) { document.getElementById("stand").textContent = "Could not load data."; return; }
+  rows = parseCSV(await res.text()).sort((a, b) => a.t - b.t);
+  if (!rows.length) { document.getElementById("stand").textContent = "No data yet."; return; }
+  const seen = new Map();
+  for (const r of rows) if (!seen.has(r.area_id)) seen.set(r.area_id, { id: r.area_id, name: r.area_name });
+  areas = [...seen.values()];
+
+  const sel = document.getElementById("area");
+  sel.replaceChildren(el("option", { value: "__all" }, "All areas"), ...areas.map(a => el("option", { value: a.id }, a.name)));
+  sel.addEventListener("change", () => { areaSel = sel.value; render(); });
+  document.querySelectorAll("#range button").forEach(b => b.addEventListener("click", () => {
+    document.querySelectorAll("#range button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    rangeDays = +b.dataset.range;
+    render();
+  }));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { renderCards(); render(); });
+
+  renderCards();
+  render();
+}
+init();
+</script>
+</body>
+</html>
