@@ -3,7 +3,7 @@
   import { flip } from 'svelte/animate'
   import { fade, scale } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
-  import { bisect, latestByArea, parseCSV, type Dataset } from './lib/data'
+  import { latestByArea, parseCSV, type Dataset } from './lib/data'
   import { dur } from './lib/motion'
   import { loadPrefs, savePrefs, type Theme } from './lib/prefs'
   import { seriesColor } from './lib/status'
@@ -70,7 +70,6 @@
     const l = latest.get(a.id)
     return l ? [{ a, l }] : []
   }))
-  const rangeSnaps = $derived(prefs.range ? snaps.slice(bisect(snaps, lastT - prefs.range * 864e5)) : snaps)
 
   const sparks = $derived.by(() => {
     const out = new Map<string, { x: number; v: number }[]>()
@@ -209,7 +208,7 @@
         <div class="panel">
           <h3>Weekly pattern</h3>
           <p class="sub">Mean occupancy by weekday and hour, {selected.length === 1 ? selected[0].short : 'seat-weighted across the selected libraries'}</p>
-          <Heatmap snaps={rangeSnaps} {ids} />
+          <Heatmap {snaps} {ids} />
         </div>
       </section>
     {/if}
