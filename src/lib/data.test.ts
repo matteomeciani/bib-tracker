@@ -30,13 +30,12 @@ describe('parseCSV', () => {
       [1, 'Bibliotheksbereich', 'Schloss, Ehrenhof'],
     ])
   })
-  it('keeps the collection time apart from the library timestamp', () => {
+  it('times each reading by the library website timestamp, not the scrape time', () => {
     const one = parseCSV(`${HEAD}\n2026-12-09T09:20:39+00:00,2026-12-09T10:17:00+01:00,a3,Bibliotheksbereich A3,50,100,gruen`)
     expect(one.snaps[0].t).toBe(Date.parse('2026-12-09T09:17:00Z'))
-    expect(one.snaps[0].scraped).toBe(Date.parse('2026-12-09T09:20:39Z'))
   })
   it('rejects a CSV missing a column', () => {
-    expect(() => parseCSV('a,b\n1,2')).toThrow(/scraped_at_utc/)
+    expect(() => parseCSV('a,b\n1,2')).toThrow(/stand_local/)
   })
 })
 

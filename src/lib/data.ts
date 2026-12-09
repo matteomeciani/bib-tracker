@@ -12,8 +12,6 @@ export interface Reading { pct: number; seats: number; status: string }
 export interface Snapshot {
   /** the library page's own "Stand" timestamp */
   t: number
-  /** when the scraper collected this reading */
-  scraped: number
   /** Berlin calendar date, YYYY-MM-DD */
   date: string
   /** 0 = Monday */
@@ -61,8 +59,8 @@ export function parseCSV(text: string): Dataset {
     if (i < 0) throw new Error(`CSV column "${n}" missing`)
     return i
   }
-  const [cScraped, cStand, cId, cName, cPct, cSeats, cStatus] =
-    ['scraped_at_utc', 'stand_local', 'area_id', 'area_name', 'occupied_pct', 'seats', 'status'].map(col)
+  const [cStand, cId, cName, cPct, cSeats, cStatus] =
+    ['stand_local', 'area_id', 'area_name', 'occupied_pct', 'seats', 'status'].map(col)
 
   const areas = new Map<string, Area>()
   const snaps = new Map<number, Snapshot>()
@@ -86,8 +84,7 @@ export function parseCSV(text: string): Dataset {
     if (!s) {
       // stand_local is already Berlin wall-clock time, so read it straight off the string
       const date = stand.slice(0, 10)
-      const scraped = Date.parse(v[cScraped])
-      s = { t, scraped: Number.isNaN(scraped) ? t : scraped, date, dow: dowOf(date), min: +stand.slice(11, 13) * 60 + +stand.slice(14, 16), byArea: new Map() }
+      s = { t, date, dow: dowOf(date), min: +stand.slice(11, 13) * 60 + +stand.slice(14, 16), byArea: new Map() }
       snaps.set(t, s)
     }
     s.byArea.set(id, { pct: +v[cPct], seats: +v[cSeats], status: v[cStatus] })

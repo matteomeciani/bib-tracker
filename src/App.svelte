@@ -64,9 +64,7 @@
   const ids = $derived(selected.map(a => a.id))
   const snaps = $derived(data?.snaps ?? [])
   const lastT = $derived(snaps.at(-1)?.t ?? 0)
-  const ageMin = $derived(Math.max(0, Math.round((now - lastT) / 60e3)))
-  const collectedT = $derived(snaps.at(-1)?.scraped ?? 0)
-  const collectedMin = $derived(Math.max(0, Math.floor((now - collectedT) / 60e3)))
+  const ageMin = $derived(Math.max(0, Math.floor((now - lastT) / 60e3)))
   const latest = $derived(latestByArea(snaps, areas))
   const cards = $derived(selected.flatMap(a => {
     const l = latest.get(a.id)
@@ -122,11 +120,11 @@
       {#if data}
         <div
           class="live"
-          class:stale={collectedMin > LIVE_MIN}
-          title={error ? `Refresh failed: ${error}` : `Library's own timestamp: ${fmtTime.format(lastT)}. This page checks for new data every 5 minutes.`}
+          class:stale={ageMin > LIVE_MIN}
+          title={error ? `Refresh failed: ${error}` : 'Time shown on the library website. This page checks for new data every 5 minutes.'}
         >
           <span class="pulse"></span>
-          {collectedMin > LIVE_MIN ? 'Last data collected' : 'Collected'} {collectedMin > 24 * 60 ? fmtDateTime.format(collectedT) : fmtTime.format(collectedT)} · {ago(collectedMin)}{#if error}<span class="warn">· offline</span>{/if}
+          {ageMin > LIVE_MIN ? 'Last data' : 'Updated'} {ageMin > 24 * 60 ? fmtDateTime.format(lastT) : fmtTime.format(lastT)} · {ago(ageMin)}{#if error}<span class="warn">· offline</span>{/if}
         </div>
       {/if}
       <button class="icon-btn" onclick={nextTheme} aria-label="Theme: {prefs.theme}. Click to change." title="Theme: {prefs.theme}">
