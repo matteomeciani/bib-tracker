@@ -12,6 +12,7 @@
   import Heatmap from './lib/Heatmap.svelte'
   import Timeline from './lib/Timeline.svelte'
   import TypicalDay from './lib/TypicalDay.svelte'
+  import WeekOverlay from './lib/WeekOverlay.svelte'
 
   const CSV_URL = `${import.meta.env.BASE_URL}occupancy.csv`
   const SOURCE = 'https://www.bib.uni-mannheim.de/standorte/freie-sitzplaetze/'
@@ -180,6 +181,9 @@
         <div class="section-head"><h2>Typical day</h2></div>
         <div class="panel">
           <TypicalDay {snaps} {ids} live={snaps.at(-1)?.date === berlinDate(now)} />
+        </div>
+        <div class="panel">
+          <WeekOverlay {snaps} {ids} live={snaps.at(-1)?.date === berlinDate(now)} />
         </div>
       </section>
 
