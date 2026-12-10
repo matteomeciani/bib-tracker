@@ -31,6 +31,7 @@
   const PERIODS = [2, 3, 4, 5, 6, 7, 14, 30]
   let mode = $state<'weekday' | 'period'>('weekday')
   let period = $state(7)
+  let showAvg = $state(false)
 
   const byDate = $derived.by(() => {
     const out = new Map<string, Snapshot[]>()
@@ -62,7 +63,7 @@
 
   const shown = $derived<Series[]>(mode === 'weekday'
     ? weekdays.filter(d => d.at.size && !hidden.includes(d.dow))
-    : [...recent, ...(average ? [average] : [])].filter(d => d.at.size))
+    : [...recent, ...(showAvg && average ? [average] : [])].filter(d => d.at.size))
 
   // the axis spans every candidate line, so toggling one does not rescale it
   const slots = $derived.by(() => {
@@ -143,6 +144,9 @@
         {#each PERIODS as n}
           <button aria-pressed={period === n} onclick={() => (period = n)}>{n}d</button>
         {/each}
+      </div>
+      <div class="seg" role="group" aria-label="Average line">
+        <button aria-pressed={showAvg} disabled={!average} onclick={() => (showAvg = !showAvg)}>Average</button>
       </div>
     {/if}
   </div>
