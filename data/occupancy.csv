@@ -3219,3 +3219,8 @@ scraped_at_utc,stand_local,area_id,area_name,occupied_pct,seats,status
 2026-12-12T20:30:49+00:00,2026-12-12T21:25:00+01:00,bb-a5,Bibliotheksbereich A5,35,306,gruen
 2026-12-12T20:30:49+00:00,2026-12-12T21:25:00+01:00,bb-schloss-ehrenhof,Bibliotheksbereich Schloss Ehrenhof,35,415,gruen
 2026-12-12T20:30:49+00:00,2026-12-12T21:25:00+01:00,bb-schloss-schneckenhof,Bibliotheksbereich Schloss Schneckenhof,27,675,gruen
+2026-12-12T20:40:34+00:00,2026-12-12T21:36:00+01:00,ausleihzentrum-schloss-westfluegel,Ausleihzentrum Schloss Westflügel,2,29,gruen
+2026-12-12T20:40:34+00:00,2026-12-12T21:36:00+01:00,bb-a3,Bibliotheksbereich A3,29,380,gruen
+2026-12-12T20:40:34+00:00,2026-12-12T21:36:00+01:00,bb-a5,Bibliotheksbereich A5,31,306,gruen
+2026-12-12T20:40:34+00:00,2026-12-12T21:36:00+01:00,bb-schloss-ehrenhof,Bibliotheksbereich Schloss Ehrenhof,32,415,gruen
+2026-12-12T20:40:34+00:00,2026-12-12T21:36:00+01:00,bb-schloss-schneckenhof,Bibliotheksbereich Schloss Schneckenhof,26,675,gruen
