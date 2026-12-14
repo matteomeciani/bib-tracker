@@ -146,7 +146,7 @@
       <div class="chips">
         <div class="seg" role="group" aria-label="Selection mode">
           <button aria-pressed={!prefs.areas} onclick={() => (prefs.areas = null)}>All</button>
-          <button aria-pressed={!!prefs.areas} onclick={() => { if (!prefs.areas) prefs.areas = [] }}>Select</button>
+          <button aria-pressed={!!prefs.areas} onclick={() => (prefs.areas = [])}>Select</button>
         </div>
         {#each areas as a (a.id)}
           <button
