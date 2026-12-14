@@ -94,9 +94,8 @@
   })
 
   function toggle(id: string) {
-    const cur = prefs.areas ?? areas.map(a => a.id)
-    const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]
-    prefs.areas = next.length === areas.length && areas.every(a => next.includes(a.id)) ? null : next
+    if (!prefs.areas) return
+    prefs.areas = prefs.areas.includes(id) ? prefs.areas.filter(x => x !== id) : [...prefs.areas, id]
   }
 
   function ago(min: number) {
@@ -145,14 +144,17 @@
     <nav class="toolbar" aria-label="Libraries">
       <span class="toolbar-label">Libraries</span>
       <div class="chips">
-        <button class="chip all" aria-pressed={!prefs.areas} onclick={() => (prefs.areas = null)}>All</button>
+        <div class="seg" role="group" aria-label="Selection mode">
+          <button aria-pressed={!prefs.areas} onclick={() => (prefs.areas = null)}>All</button>
+          <button aria-pressed={!!prefs.areas} onclick={() => { if (!prefs.areas) prefs.areas = [] }}>Select</button>
+        </div>
         {#each areas as a (a.id)}
           <button
             class="chip"
             aria-pressed={ids.includes(a.id)}
-            title="{a.name} (double-click to show only this one)"
+            title={a.name}
+            disabled={!prefs.areas}
             onclick={() => toggle(a.id)}
-            ondblclick={() => (prefs.areas = [a.id])}
           ><i style:background={seriesColor(a.slot)}></i>{a.short}</button>
         {/each}
       </div>
@@ -272,7 +274,8 @@
   .chip[aria-pressed="false"] i { transform: scale(0.6); opacity: 0.45; }
   .chip[aria-pressed="true"] { color: var(--text-primary); font-weight: 600; border-color: color-mix(in srgb, var(--text-primary) 30%, transparent); }
   .chip:hover { color: var(--text-primary); }
-  .chip.all[aria-pressed="true"] { background: var(--text-primary); color: var(--surface-1); border-color: transparent; }
+  .chip:disabled { cursor: default; }
+  .chips > .seg { flex: none; }
 
   section { margin-top: 28px; }
   .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0 0 12px; min-height: 34px; }
